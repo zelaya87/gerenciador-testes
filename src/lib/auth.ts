@@ -26,15 +26,21 @@ export const authOptions: NextAuthOptions = {
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            hashedPassword: true,
+          },
         });
 
-        if (!user || !user.password) {
+        if (!user || !user.hashedPassword) {
           throw new Error("Credenciais inválidas");
         }
 
         const isPasswordValid = await compare(
           credentials.password,
-          user.password
+          user.hashedPassword
         );
 
         if (!isPasswordValid) {
@@ -43,8 +49,8 @@ export const authOptions: NextAuthOptions = {
 
         return {
           id: user.id,
-          email: user.email,
-          name: user.name,
+          email: user.email || "",
+          name: user.name || user.email?.split("@")[0] || "Usuário", // Fallback triplo para garantir um nome
         };
       },
     }),
@@ -59,8 +65,19 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.sub!;
+        // Garantir que o nome e email venham do token
+        session.user.name = token.name;
+        session.user.email = token.email;
       }
       return session;
+    },
+    async jwt({ token, user }) {
+      if (user) {
+        // Atualizar o token com os dados do usuário quando fizer login
+        token.name = user.name;
+        token.email = user.email;
+      }
+      return token;
     },
   },
 };

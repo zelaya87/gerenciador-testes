@@ -13,15 +13,14 @@ model Account {
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?
+  access_token      String?
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?
   session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
 }
@@ -35,17 +34,17 @@ model Session {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  hashedPassword String?  // Campo para armazenar a senha criptografada
-  accounts      Account[]
-  sessions      Session[]
-  testHistory   TestHistory[]
-  projects      TestProject[]
-  teams         TeamMember[]
+  id             String        @id @default(cuid())
+  name           String?
+  email          String?       @unique
+  emailVerified  DateTime?
+  image          String?
+  hashedPassword String?
+  accounts       Account[]
+  sessions       Session[]
+  teams          TeamMember[]
+  testHistory    TestHistory[]
+  projects       TestProject[]
 }
 
 model VerificationToken {
@@ -57,168 +56,158 @@ model VerificationToken {
 }
 
 model Team {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   name        String
   description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  members     TeamMember[]
-  projects    TestProject[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   invites     TeamInvite[]
+  members     TeamMember[]
   settings    TeamSettings?
+  projects    TestProject[]
 }
 
 model TeamSettings {
-  id                  String   @id @default(cuid())
-  teamId             String   @unique
-  notificationsEnabled Boolean  @default(true)
-  autoAnalyzeReports  Boolean  @default(true)
-  defaultEnvironment  String   @default("DEV")
-  customSettings     Json?
-  
-  team               Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  id                   String  @id @default(cuid())
+  teamId               String  @unique
+  notificationsEnabled Boolean @default(true)
+  autoAnalyzeReports   Boolean @default(true)
+  defaultEnvironment   String  @default("DEV")
+  customSettings       Json?
+  team                 Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
 }
 
 model TeamInvite {
-  id          String   @id @default(cuid())
-  teamId      String
-  email       String
-  role        String
-  token       String   @unique
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
-  
-  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  teamId    String
+  email     String
+  role      String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([email])
 }
 
 model TeamMember {
-  id        String   @id @default(cuid())
-  teamId    String
-  userId    String
-  role      String   // ADMIN, MEMBER, VIEWER
-  joinedAt  DateTime @default(now())
-  settings  Json?    // Configurações específicas do membro no time
-  
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id       String   @id @default(cuid())
+  teamId   String
+  userId   String
+  role     String
+  joinedAt DateTime @default(now())
+  settings Json?
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, userId])
 }
 
 model TestProject {
-  id          String   @id @default(cuid())
-  userId      String
-  teamId      String?
-  name        String
-  type        String   // KARATE, GATLING, SELENIUM, CYPRESS, PLAYWRIGHT, etc
-  framework   String   // Versão específica do framework
-  path        String
-  description String?
-  config      Json?    // Configurações específicas do tipo de projeto
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  lastRun     DateTime?
-  isActive    Boolean  @default(true)
-  
-  features    TestFeature[]
-  history     TestHistory[]
-  analyses    TestAnalysis[]
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team        Team?    @relation(fields: [teamId], references: [id])
+  id           String            @id @default(cuid())
+  userId       String
+  teamId       String?
+  name         String
+  type         String
+  framework    String
+  path         String
+  description  String?
+  config       Json?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  lastRun      DateTime?
+  isActive     Boolean           @default(true)
+  analyses     TestAnalysis[]
   environments TestEnvironment[]
+  features     TestFeature[]
+  history      TestHistory[]
+  team         Team?             @relation(fields: [teamId], references: [id])
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, name])
   @@index([userId])
   @@index([teamId])
-  @@unique([userId, name])
 }
 
 model TestEnvironment {
-  id          String   @id @default(cuid())
-  projectId   String
-  name        String   // DEV, QA, STAGING, PROD, etc
-  variables   Json     // Variáveis de ambiente
-  isDefault   Boolean  @default(false)
-  
-  project     TestProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id        String      @id @default(cuid())
+  projectId String
+  name      String
+  variables Json
+  isDefault Boolean     @default(false)
+  project   TestProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, name])
 }
 
 model TestFeature {
-  id          String   @id @default(cuid())
-  projectId   String
-  name        String
-  path        String
-  type        String   // API, UI, PERFORMANCE, etc
-  category    String
-  dataFiles   String[] // Array of file paths
-  description String?
-  tags        String[]
-  config      Json?    // Configurações específicas do tipo de teste
-  
-  project     TestProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id           String           @id @default(cuid())
+  projectId    String
+  name         String
+  path         String
+  type         String
+  category     String
+  dataFiles    String[]
+  description  String?
+  tags         String[]
+  config       Json?
   dependencies TestDependency[]
+  project      TestProject      @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-  @@index([projectId])
   @@unique([projectId, path])
+  @@index([projectId])
 }
 
 model TestDependency {
-  id              String   @id @default(cuid())
-  featureId       String
-  dependencyType  String   // LIBRARY, API, DATABASE, etc
-  name            String
-  version         String?
-  config          Json?    // Configurações específicas da dependência
-  
-  feature         TestFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  id             String      @id @default(cuid())
+  featureId      String
+  dependencyType String
+  name           String
+  version        String?
+  config         Json?
+  feature        TestFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
 
   @@index([featureId])
 }
 
 model TestAnalysis {
-  id                String   @id @default(cuid())
-  projectId         String
-  executionId       String?  // ID da execução específica do teste
-  summary           String   @db.Text
-  insights          String[] // Array de insights identificados
-  recommendations   String[] // Array de recomendações
-  riskAreas         String[] // Áreas identificadas como risco
-  performanceMetrics Json    // Métricas de performance
-  aiModel           String?  // Modelo de IA usado para análise
-  createdAt         DateTime @default(now())
-  
-  project           TestProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  execution         TestHistory? @relation(fields: [executionId], references: [id])
+  id                 String       @id @default(cuid())
+  projectId          String
+  executionId        String?
+  summary            String
+  insights           String[]
+  recommendations    String[]
+  riskAreas          String[]
+  performanceMetrics Json
+  aiModel            String?
+  createdAt          DateTime     @default(now())
+  execution          TestHistory? @relation(fields: [executionId], references: [id])
+  project            TestProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
   @@index([executionId])
 }
 
 model TestHistory {
-  id          String   @id @default(cuid())
+  id          String         @id @default(cuid())
   userId      String
   projectId   String?
   testName    String
   category    String
   status      String
-  type        String   // Tipo do teste executado
-  environment String   // Ambiente onde foi executado
+  type        String
+  environment String
   startTime   DateTime
   endTime     DateTime?
   duration    Int?
   success     Boolean?
-  errorLog    String?  @db.Text
+  errorLog    String?
   reportPath  String?
-  metrics     Json?    // Métricas específicas do tipo de teste
-  
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project     TestProject? @relation(fields: [projectId], references: [id])
+  metrics     Json?
   analysis    TestAnalysis[]
-  
+  project     TestProject?   @relation(fields: [projectId], references: [id])
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([testName])
   @@index([category])

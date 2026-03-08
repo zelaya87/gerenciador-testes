@@ -234,6 +234,7 @@ async function runTests(paths) {
     const result = await new Promise((resolve) => {
       currentMavenProcess = spawn(command, args, {
         cwd: projectRoot,
+        windowsHide: true,
         shell: true,
         stdio: ["inherit", "pipe", "pipe"],
       });

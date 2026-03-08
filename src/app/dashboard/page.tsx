@@ -9,6 +9,7 @@ import { ProjectOverview } from "@/components/dashboard/ProjectOverview";
 import { TestStatistics } from "@/components/dashboard/TestStatistics";
 import { RecentExecutions } from "@/components/dashboard/RecentExecutions";
 import { TestTrends } from "@/components/dashboard/TestTrends";
+import { TestTools } from "@/components/dashboard/TestTools";
 import { Prisma } from "@prisma/client";
 
 // Tipos com includes
@@ -134,6 +135,8 @@ export default async function Dashboard() {
           Bem-vindo ao seu painel de testes, {session.user.name}
         </p>
       </div>
+
+      <TestTools />
 
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList>

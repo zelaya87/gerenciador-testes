@@ -191,9 +191,13 @@ function createWindow() {
         throw new Error("Caminho de relatório inválido");
       }
 
-      const fullPath = path.isAbsolute(reportPath)
-        ? reportPath
-        : path.join(projectPath, reportPath);
+      // Remove prefixos file:// ou file:\ se existirem
+      let cleanPath = reportPath.replace(/^file:(\/{1,2}|\\)/, "");
+
+      // Agora sim, verifica se é absoluto
+      const fullPath = path.isAbsolute(cleanPath)
+        ? cleanPath
+        : path.join(projectPath, cleanPath);
 
       console.log("📖 Abrindo relatório:", fullPath);
       await shell.openPath(fullPath);
